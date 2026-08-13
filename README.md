@@ -1,10 +1,10 @@
-# mobile_app
+# CDS-Mobile-app
 
-A new Flutter project.
+A Flutter telematic emergency response app connecting via BLE to vehicle OBD-II sensors. Automatically detects crash impacts, stores encrypted passenger medical profiles, and streams HMAC-signed SOS signals to emergency trauma centers & police command terminals.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+This project is a Flutter application.
 
 A few resources to get you started if this is your first Flutter project:
 
