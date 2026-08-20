@@ -2,6 +2,7 @@ class Profile {
   String profileId;
   String name;
   int age;
+  int weightKg;
   String bloodGroup;
   String emergencyContact;
   String vehicleRegNumber;
@@ -15,6 +16,7 @@ class Profile {
     required this.profileId,
     required this.name,
     required this.age,
+    this.weightKg = 70,
     required this.bloodGroup,
     required this.emergencyContact,
     this.vehicleRegNumber = '',
@@ -29,6 +31,7 @@ class Profile {
         'profile_id': profileId,
         'name': name,
         'age': age,
+        'weight_kg': weightKg,
         'blood_group': bloodGroup,
         'emergency_contact': emergencyContact,
         'vehicle_reg_number': vehicleRegNumber,
@@ -47,6 +50,7 @@ class Profile {
       profileId: json['profile_id'] ?? '',
       name: json['name'] ?? '',
       age: json['age'] ?? 0,
+      weightKg: json['weight_kg'] ?? 70,
       bloodGroup: json['blood_group'] ?? '',
       emergencyContact: json['emergency_contact'] ?? '',
       vehicleRegNumber: json['vehicle_reg_number'] ?? '',

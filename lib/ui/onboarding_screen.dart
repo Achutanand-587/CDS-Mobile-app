@@ -108,7 +108,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
-            crossAxisAlignment: CrossAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
               // Hero Branding
@@ -355,13 +355,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         border: Border.all(color: outlineVariant),
       ),
       child: Row(
-        crossAlignment: CrossAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: iconColor, size: 24),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
-              crossAlignment: CrossAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,

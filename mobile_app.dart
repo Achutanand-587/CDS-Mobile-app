@@ -180,7 +180,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
-            crossAxisAlignment: CrossAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
               // Hero Branding
@@ -366,13 +366,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         border: Border.all(color: ZenithTheme.outlineVariant),
       ),
       child: Row(
-        crossAlignment: CrossAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: iconColor, size: 24),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
-              crossAlignment: CrossAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: ZenithTheme.dataValue()),
                 const SizedBox(height: 2),
@@ -440,7 +440,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAlignment: CrossAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'Personal Medical & Lifeline Profile Setup',
@@ -463,7 +463,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 border: Border.all(color: ZenithTheme.outlineVariant),
               ),
               child: Column(
-                crossAlignment: CrossAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildInputLabel('Full Name'),
                   _buildTextField(_nameCtrl, 'ENTER_LEGAL_NAME'),
@@ -472,7 +472,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     children: [
                       Expanded(
                         child: Column(
-                          crossAlignment: CrossAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildInputLabel('Age'),
                             _buildTextField(_ageCtrl, '88', isNumber: true),
@@ -482,7 +482,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
-                          crossAlignment: CrossAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildInputLabel('Blood Group'),
                             Container(
@@ -781,7 +781,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAlignment: CrossAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Telematics Overview Card
             Container(
@@ -939,7 +939,7 @@ class _PassengerBankModalState extends State<PassengerBankModal> {
       ),
       padding: const EdgeInsets.all(16.0),
       child: Column(
-        crossAlignment: CrossAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header
           Row(
@@ -997,7 +997,7 @@ class _PassengerBankModalState extends State<PassengerBankModal> {
                     ),
                   ),
                   child: Column(
-                    crossAlignment: CrossAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
@@ -1025,7 +1025,7 @@ class _PassengerBankModalState extends State<PassengerBankModal> {
                       Padding(
                         padding: const EdgeInsets.only(left: 44.0),
                         child: Column(
-                          crossAlignment: CrossAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(p.name, style: ZenithTheme.dataValue()),
                             const SizedBox(height: 4),
@@ -1109,7 +1109,7 @@ class _ProximityModalState extends State<ProximityModal> {
       ),
       padding: const EdgeInsets.all(16.0),
       child: Column(
-        crossAlignment: CrossAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header
           Row(
@@ -1167,7 +1167,7 @@ class _ProximityModalState extends State<ProximityModal> {
                       const Icon(Icons.bluetooth, color: ZenithTheme.primaryCyan),
                       const SizedBox(width: 12),
                       Column(
-                        crossAlignment: CrossAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(dev.name, style: ZenithTheme.dataValue()),
                           Text(dev.hwRev, style: ZenithTheme.dataLabel()),
@@ -1175,7 +1175,7 @@ class _ProximityModalState extends State<ProximityModal> {
                       ),
                       const Spacer(),
                       Column(
-                        alignment: CrossAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text('${dev.rssi} dBm', style: ZenithTheme.dataValue()),
                           Icon(

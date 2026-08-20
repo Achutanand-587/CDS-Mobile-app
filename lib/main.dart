@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
 import 'services/auth_service.dart';
@@ -9,24 +8,14 @@ import 'services/api_sync_service.dart';
 import 'ui/onboarding_screen.dart';
 import 'ui/dashboard_screen.dart';
 
-import 'firebase_options.dart';
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  } catch (e) {
-    debugPrint('Firebase init fallback: $e');
-  }
 
   final secureDbService = SecureDbService();
   await secureDbService.initDb();
 
   final authService = AuthService();
-  final apiSyncService = ApiSyncService(secureDbService);
+  final apiSyncService = ApiSyncService();
   final bleService = BleService(apiSyncService, secureDbService);
 
   runApp(
@@ -83,20 +72,15 @@ class CDSApp extends StatelessWidget {
             );
           }
           final isPersisted = futureSnapshot.data ?? false;
-          return StreamBuilder(
+          return StreamBuilder<User?>(
             stream: authService.authStateChanges,
+            initialData: isPersisted ? User(uid: 'zenith_operator_01') : null,
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.active) {
-                final user = snapshot.data;
-                if (user != null || isPersisted) {
-                  return const DashboardScreen();
-                }
-                return const OnboardingScreen();
+              final user = snapshot.data;
+              if (user != null) {
+                return const DashboardScreen();
               }
-              return const Scaffold(
-                backgroundColor: background,
-                body: Center(child: CircularProgressIndicator(color: primaryCyan)),
-              );
+              return const OnboardingScreen();
             },
           );
         },

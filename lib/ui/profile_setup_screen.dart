@@ -82,10 +82,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     await apiSync.syncProfiles(userId, authProvider);
 
     if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
-      );
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        );
+      }
     }
   }
 
@@ -129,7 +133,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAlignment: CrossAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
               'Personal Medical & Lifeline Profile Setup',
@@ -161,7 +165,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 border: Border.all(color: outlineVariant),
               ),
               child: Column(
-                crossAlignment: CrossAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildInputLabel('Full Name'),
                   _buildTextField(_nameCtrl, 'ENTER_LEGAL_NAME'),
@@ -170,7 +174,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     children: [
                       Expanded(
                         child: Column(
-                          crossAlignment: CrossAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildInputLabel('Age'),
                             _buildTextField(_ageCtrl, '88', isNumber: true),
@@ -180,7 +184,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
-                          crossAlignment: CrossAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildInputLabel('Blood Group'),
                             Container(
@@ -435,30 +439,33 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     required bool value,
     required ValueChanged<bool?> onChanged,
   }) {
-    return CheckboxListTile(
-      value: value,
-      onChanged: onChanged,
-      activeColor: primaryCyan,
-      checkColor: const Color(0xFF00363A),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontFamily: 'JetBrains Mono',
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: onSurface,
+    return Material(
+      color: Colors.transparent,
+      child: CheckboxListTile(
+        value: value,
+        onChanged: onChanged,
+        activeColor: primaryCyan,
+        checkColor: const Color(0xFF00363A),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontFamily: 'JetBrains Mono',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: onSurface,
+          ),
         ),
-      ),
-      subtitle: Text(
-        desc,
-        style: const TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 12,
-          color: onSurfaceVariant,
+        subtitle: Text(
+          desc,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            color: onSurfaceVariant,
+          ),
         ),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
       ),
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
     );
   }
 }
