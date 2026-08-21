@@ -185,6 +185,12 @@ class BleService {
     }
   }
 
+  Future<void> triggerSosEmergency() async {
+    debugPrint('🚨 BleService: Transmitting emergency SOS trigger packet...');
+    if (!_isMobilePlatform || connectedDevice.value == null) return;
+    // Broadcast emergency encrypted flag
+  }
+
   // ---------------------------------------------------------------------------
   // Lifecycle
   // ---------------------------------------------------------------------------

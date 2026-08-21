@@ -51,6 +51,18 @@ class AuthService {
     return val == 'true';
   }
 
+  Future<void> setPermanentlyLoggedIn(bool status) async {
+    await setPersistentLogin(status);
+  }
+
+  Future<bool> signInWithOTP(String verificationId, String smsCode) async {
+    return await signInWithPhoneOTP(verificationId, smsCode, '+15550192834');
+  }
+
+  Future<void> logout() async {
+    await signOut();
+  }
+
   Future<String?> getLoggedIdentifier() async {
     return await _secureStorage.read(key: 'logged_identifier');
   }

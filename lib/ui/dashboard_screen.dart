@@ -1,11 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import '../services/secure_db_service.dart';
-import '../services/ble_service.dart';
-import '../models/user_profile.dart';
-import 'proximity_modal.dart';
-import 'passenger_bank_modal.dart';
+import 'theme/zenith_theme.dart';
+import '../services/telemetry_service.dart';
+import '../services/sos_service.dart';
+import '../services/member_service.dart';
+import '../services/subscription_service.dart';
+import 'components/zenith_header.dart';
+import 'components/zenith_drawer.dart';
+import 'components/telemetry_pill.dart';
+import 'components/sos_card.dart';
+import 'components/resource_card.dart';
+import 'screens/bluetooth_screen.dart';
+import 'screens/active_members_screen.dart';
+import 'screens/medical_records_screen.dart';
+import 'screens/past_members_screen.dart';
+import 'screens/add_member_screen.dart';
+import 'screens/subscription_screen.dart';
+import 'screens/resources_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
@@ -14,390 +25,292 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen>
-    with SingleTickerProviderStateMixin {
-  int _currentSpeed = 68;
-  bool _isSosActive = false;
-  late AnimationController _scanningController;
-
-  static const Color background = Color(0xFF10131A);
-  static const Color surface = Color(0xFF191C22);
-  static const Color surfaceLowest = Color(0xFF0B0E14);
-  static const Color primaryCyan = Color(0xFF00F0FF);
-  static const Color secondaryRed = Color(0xFFC5020B);
-  static const Color errorRed = Color(0xFFFFB4AA);
-  static const Color tertiaryGreen = Color(0xFF72FE88);
-  static const Color tertiaryContainerGreen = Color(0xFF006E28);
-  static const Color errorContainerRed = Color(0xFF93000A);
-  static const Color onSurfaceVariant = Color(0xFFB9CACB);
-  static const Color onSurface = Color(0xFFE1E2EB);
-
-  List<Profile> _manifest = [];
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadManifest();
-    
-    _scanningController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat();
-
-    // Automatically start background BLE scan for OBD-II dongle on entry
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        context.read<BleService>().startBackgroundScan();
-      } catch (e) {
-        debugPrint('Auto background BLE scan failed to start: $e');
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _scanningController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadManifest() async {
-    setState(() => _isLoading = true);
-    final secureDb = context.read<SecureDbService>();
-    List<Profile> dbProfiles = await secureDb.getProfiles();
-    
-    // Seed default data if database is empty
-    if (dbProfiles.isEmpty) {
-      final defaultProfiles = [
-        Profile(
-          profileId: 'OP-772A',
-          name: 'Sophia Vance',
-          age: 34,
-          weightKg: 62,
-          bloodGroup: 'O+',
-          emergencyContact: '+1 (555) 911-0199',
-          allergies: 'Penicillin',
-          isSelectedForTrip: true,
-        ),
-        Profile(
-          profileId: 'OP-772B',
-          name: 'Leo Vance',
-          age: 12,
-          weightKg: 45,
-          bloodGroup: 'A-',
-          emergencyContact: '+1 (555) 911-0199',
-          isSelectedForTrip: false,
-        ),
-      ];
-      for (var p in defaultProfiles) {
-        await secureDb.saveProfile(p);
-      }
-      dbProfiles = defaultProfiles;
-    }
-    
-    if (mounted) {
-      setState(() {
-        _manifest = dbProfiles;
-        _isLoading = false;
-      });
-    }
-  }
+class _DashboardScreenState extends State<DashboardScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   Widget build(BuildContext context) {
-    final bleService = context.read<BleService>();
+    final telemetry = context.watch<TelemetryService>();
+    final memberService = context.watch<MemberService>();
+    final subService = context.watch<SubscriptionService>();
+
     return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: surfaceLowest,
-        elevation: 0,
-        title: Row(
-          children: [
-            const Icon(Icons.speed, color: primaryCyan, size: 20),
-            const SizedBox(width: 8),
-            const Text(
-              'TELEM_STAT_v4.2',
-              style: TextStyle(
-                fontFamily: 'JetBrains Mono',
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: primaryCyan,
-              ),
-            ),
-            const Spacer(),
-            ValueListenableBuilder<BluetoothDevice?>(
-              valueListenable: bleService.connectedDevice,
-              builder: (context, connectedDev, _) {
-                final isConnected = connectedDev != null;
-                return ValueListenableBuilder<bool>(
-                  valueListenable: bleService.isScanning,
-                  builder: (context, scanning, _) {
-                    Color badgeBgColor = surface;
-                    Color badgeTextColor = onSurfaceVariant;
-                    String label = 'OFFLINE';
-                    
-                    if (isConnected) {
-                      badgeBgColor = tertiaryContainerGreen;
-                      badgeTextColor = tertiaryGreen;
-                      label = 'DONGLE SYNCED';
-                    } else if (scanning) {
-                      badgeBgColor = primaryCyan.withValues(alpha: 0.2);
-                      badgeTextColor = primaryCyan;
-                      label = 'SCANNING...';
-                    } else {
-                      badgeBgColor = errorContainerRed;
-                      badgeTextColor = errorRed;
-                      label = 'DISCONNECTED';
-                    }
-                    
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: badgeBgColor,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: badgeTextColor,
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: primaryCyan))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: _scaffoldKey,
+      backgroundColor: ZenithTheme.background,
+      drawer: const ZenithDrawer(),
+      appBar: ZenithHeader(scaffoldKey: _scaffoldKey),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. TOP TELEMETRY CAPSULES (SPEED, G-FORCE, NETWORK)
+              Row(
                 children: [
-                  // Telematics Overview Container
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: primaryCyan.withOpacity(0.6)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: primaryCyan.withOpacity(0.2),
-                          blurRadius: 15,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildMetricWidget('SPEED', '$_currentSpeed km/h', Icons.speed),
-                        _buildMetricWidget('G-FORCE', '1.02 G', Icons.sensors),
-                        _buildMetricWidget('NETWORK', '4G LTE', Icons.wifi),
-                      ],
-                    ),
+                  TelemetryPill(
+                    icon: Icons.speed_rounded,
+                    label: 'SPEED',
+                    value: '${telemetry.speed} km/h',
+                    onTap: () => _showTelemetryDetail(context, telemetry),
                   ),
-                  const SizedBox(height: 32),
-
-                  // SOS Central Trigger Button
-                  Center(
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() => _isSosActive = !_isSosActive);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              _isSosActive ? '🚨 EMERGENCY SOS ACTIVATED! INGESTING TELEMETRY...' : 'SOS CANCELED',
-                              style: const TextStyle(fontFamily: 'JetBrains Mono'),
-                            ),
-                            backgroundColor: _isSosActive ? secondaryRed : primaryCyan,
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: 175,
-                        height: 175,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _isSosActive ? secondaryRed : const Color(0xFF272A31),
-                          border: Border.all(
-                            color: _isSosActive ? errorRed : primaryCyan,
-                            width: 4,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: (_isSosActive ? secondaryRed : primaryCyan).withOpacity(0.4),
-                              blurRadius: 30,
-                              spreadRadius: 4,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.warning_amber_rounded,
-                              size: 48,
-                              color: _isSosActive ? Colors.white : primaryCyan,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _isSosActive ? 'SOS ACTIVE' : 'HOLD SOS',
-                              style: TextStyle(
-                                fontFamily: 'JetBrains Mono',
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: _isSosActive ? Colors.white : primaryCyan,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  const SizedBox(width: 8),
+                  TelemetryPill(
+                    icon: Icons.sensors_rounded,
+                    label: 'G-FORCE',
+                    value: '${telemetry.gForce} G',
+                    onTap: () => _showTelemetryDetail(context, telemetry),
                   ),
-                  const SizedBox(height: 40),
-
-                  // Quick Modals Navigation Buttons
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openPassengerModal(context),
-                          icon: const Icon(Icons.people_outline, color: primaryCyan),
-                          label: const Text(
-                            'PASSENGER BANK',
-                            style: TextStyle(
-                              fontFamily: 'JetBrains Mono',
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: primaryCyan,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: primaryCyan),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openHardwareModal(context),
-                          icon: ValueListenableBuilder<bool>(
-                            valueListenable: bleService.isScanning,
-                            builder: (context, scanning, _) {
-                              return _buildBluetoothIconWithWaves(scanning);
-                            },
-                          ),
-                          label: const Text(
-                            'BLE PAIRING',
-                            style: TextStyle(
-                              fontFamily: 'JetBrains Mono',
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: primaryCyan,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: primaryCyan),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(width: 8),
+                  TelemetryPill(
+                    icon: Icons.wifi_rounded,
+                    label: 'NETWORK',
+                    value: telemetry.network,
+                    onTap: () => _showTelemetryDetail(context, telemetry),
                   ),
                 ],
               ),
-            ),
-    );
-  }
 
-  Widget _buildMetricWidget(String label, String value, IconData icon) {
-    return Column(
-      children: [
-        Icon(icon, color: primaryCyan, size: 20),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'JetBrains Mono',
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: onSurfaceVariant,
+              const SizedBox(height: 22),
+
+              // 2. DASHBOARD TITLE
+              const Text(
+                'Your Dashboard',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: ZenithTheme.textPrimary,
+                  letterSpacing: -0.5,
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // 3. MAIN SOS EMERGENCY CARD (Purple -> RED dynamic shift)
+              const SosCard(),
+
+              const SizedBox(height: 22),
+
+              // 4. RESOURCES SECTION HEADER
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Your Resources',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: ZenithTheme.textPrimary,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  // "View All" soft pink pill button matching screenshot
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ResourcesScreen()),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: ZenithTheme.telemetryPillBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: ZenithTheme.telemetryPillBorder.withOpacity(0.4)),
+                        ),
+                        child: const Text(
+                          'View All',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: ZenithTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 14),
+
+              // 5. 2x3 RESOURCE GRID MATCHING REFERENCE SCREENSHOT
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.74,
+                children: [
+                  // Row 1 - Card 1: Bluetooth
+                  ResourceCard(
+                    iconWidget: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: ZenithTheme.badgeBluetoothBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.bluetooth_rounded, color: ZenithTheme.badgeBluetooth, size: 22),
+                    ),
+                    title: 'Bluetooth',
+                    subtitle: 'Connections',
+                    value: '3',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BluetoothScreen()),
+                    ),
+                  ),
+
+                  // Row 1 - Card 2: Active Members
+                  ResourceCard(
+                    iconWidget: const Icon(Icons.groups_rounded, color: ZenithTheme.badgeMembers, size: 36),
+                    title: 'Active Members',
+                    subtitle: 'Total',
+                    value: '${memberService.totalActiveCount}',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ActiveMembersScreen()),
+                    ),
+                  ),
+
+                  // Row 1 - Card 3: Medical Details
+                  ResourceCard(
+                    iconWidget: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFE8D6),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFC08A3E).withOpacity(0.4)),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.add_rounded, color: ZenithTheme.badgeMedical, size: 22),
+                      ),
+                    ),
+                    title: 'Medical Details',
+                    subtitle: 'Records',
+                    value: '${memberService.totalMedicalRecordsCount}',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MedicalRecordsScreen()),
+                    ),
+                  ),
+
+                  // Row 2 - Card 4: Pass Members (Past Members from last ride)
+                  ResourceCard(
+                    iconWidget: const Icon(Icons.badge_outlined, color: ZenithTheme.badgePass, size: 36),
+                    title: 'Pass Members',
+                    subtitle: 'Pass Holders:',
+                    value: '${memberService.totalPastCount}',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const PastMembersScreen()),
+                    ),
+                  ),
+
+                  // Row 2 - Card 5: Add Members
+                  ResourceCard(
+                    iconWidget: const Icon(Icons.person_add_alt_1_rounded, color: ZenithTheme.badgeAdd, size: 36),
+                    title: 'Add Members',
+                    subtitle: 'Added This Month:',
+                    value: '${memberService.addedThisMonthCount}',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AddMemberScreen()),
+                    ),
+                  ),
+
+                  // Row 2 - Card 6: Subscriptions
+                  ResourceCard(
+                    iconWidget: const Icon(Icons.sync_alt_rounded, color: ZenithTheme.badgeSub, size: 34),
+                    title: 'Subscriptions',
+                    subtitle: 'Active Subs:',
+                    value: '${subService.activeSubsCount}',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+            ],
           ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontFamily: 'JetBrains Mono',
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: onSurface,
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _openPassengerModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => PassengerBankModal(
-        manifest: _manifest,
-        onManifestUpdated: (newManifest) async {
-          final secureDb = context.read<SecureDbService>();
-          for (var p in newManifest) {
-            await secureDb.saveProfile(p);
-          }
-          await _loadManifest();
-        },
       ),
     );
   }
 
-  void _openHardwareModal(BuildContext context) {
+  void _showTelemetryDetail(BuildContext context, TelemetryService telemetry) {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const ProximityModal(),
-    );
-  }
-
-  Widget _buildBluetoothIconWithWaves(bool isScanning) {
-    if (!isScanning) {
-      return const Icon(Icons.bluetooth, color: primaryCyan, size: 20);
-    }
-    return AnimatedBuilder(
-      animation: _scanningController,
-      builder: (context, child) {
-        return Stack(
-          alignment: Alignment.center,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: ZenithTheme.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 18 + _scanningController.value * 12,
-              height: 18 + _scanningController.value * 12,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: primaryCyan.withValues(alpha: 1.0 - _scanningController.value),
-                  width: 1.5,
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ZenithTheme.borderLight,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const Icon(Icons.bluetooth_searching, color: primaryCyan, size: 20),
+            const SizedBox(height: 18),
+            const Text(
+              'Arduino UNO Q Telemetry Stream',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(Icons.speed_rounded, color: ZenithTheme.primaryPurple),
+              title: const Text('Ground Speed'),
+              trailing: Text(
+                '${telemetry.speed} km/h',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.sensors_rounded, color: ZenithTheme.primaryPurple),
+              title: const Text('Lateral & Longitudinal G-Force'),
+              trailing: Text(
+                '${telemetry.gForce} G',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.wifi_rounded, color: ZenithTheme.primaryPurple),
+              title: const Text('Carrier / Cellular Network'),
+              trailing: Text(
+                telemetry.network,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+            ),
+            const SizedBox(height: 12),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }

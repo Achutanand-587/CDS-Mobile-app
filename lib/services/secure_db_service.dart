@@ -143,6 +143,14 @@ class SecureDbService {
     });
   }
 
+  Future<void> deleteProfile(String profileId) async {
+    if (_database == null) await initDb();
+    final db = _database;
+    if (db != null) {
+      await db.delete('profiles', where: 'profile_id = ?', whereArgs: [profileId]);
+    }
+  }
+
   // =========================================================================
   // OFFLINE QUEUE HELPER METHODS
   // =========================================================================

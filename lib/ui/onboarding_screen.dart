@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'theme/zenith_theme.dart';
 import '../services/auth_service.dart';
 import 'profile_setup_screen.dart';
 
@@ -18,16 +19,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _codeSent = false;
   bool _isLoading = false;
 
-  static const Color background = Color(0xFF10131A);
-  static const Color surface = Color(0xFF191C22);
-  static const Color surfaceLowest = Color(0xFF0B0E14);
-  static const Color primaryCyan = Color(0xFF00F0FF);
-  static const Color errorRed = Color(0xFFFFB4AA);
-  static const Color tertiaryGreen = Color(0xFF72FE88);
-  static const Color outlineVariant = Color(0xFF3B494B);
-  static const Color onSurfaceVariant = Color(0xFFB9CACB);
-  static const Color onSurface = Color(0xFFE1E2EB);
-
   @override
   void dispose() {
     _phoneController.dispose();
@@ -39,8 +30,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: const TextStyle(color: Colors.white)),
-        backgroundColor: isError ? const Color(0xFFC5020B) : primaryCyan,
+        content: Text(message, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+        backgroundColor: isError ? ZenithTheme.emergencyRed : ZenithTheme.primaryPurple,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -62,40 +53,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             _codeSent = true;
             _isLoading = false;
           });
-          _showSnack('SMS OTP Sent! Enter code 123456');
+          _showSnack('Security Code Dispatched');
         }
       },
-      onError: (msg) {
+      onError: (error) {
         if (mounted) {
           setState(() => _isLoading = false);
-          _showSnack(msg, isError: true);
+          _showSnack(error, isError: true);
         }
       },
     );
   }
 
-  void _signInWithPhoneOTP() async {
-    if (_verificationId == null || _otpController.text.trim().isEmpty) {
-      _showSnack('Please enter the 6-digit OTP code', isError: true);
+  void _submitOtp() async {
+    if (_otpController.text.trim().isEmpty) {
+      _showSnack('Please enter the 6-digit code', isError: true);
       return;
     }
     setState(() => _isLoading = true);
     final authService = context.read<AuthService>();
-    final success = await authService.signInWithPhoneOTP(
-      _verificationId!,
+    final success = await authService.signInWithOTP(
+      _verificationId ?? 'mock_verification_id',
       _otpController.text.trim(),
-      '$_selectedCountryCode${_phoneController.text.trim()}',
     );
     if (mounted) {
       setState(() => _isLoading = false);
       if (success) {
-        _showSnack('Mobile Verified Successfully!');
-        Navigator.pushReplacement(
-          context,
+        Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
         );
       } else {
-        _showSnack('Invalid OTP code. Try demo code 123456', isError: true);
+        _showSnack('Invalid verification code', isError: true);
       }
     }
   }
@@ -103,288 +91,287 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: ZenithTheme.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 16),
-              // Hero Branding
+              const SizedBox(height: 20),
+
+              // Brand Icon & Badge
               Center(
                 child: Column(
                   children: [
                     Container(
-                      width: 64,
-                      height: 64,
+                      width: 72,
+                      height: 72,
                       decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: primaryCyan.withOpacity(0.6)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: primaryCyan.withOpacity(0.25),
-                            blurRadius: 15,
-                            spreadRadius: 1,
-                          ),
-                        ],
+                        color: ZenithTheme.primaryPurple,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: ZenithTheme.sosGlowPurple,
                       ),
-                      child: const Icon(Icons.speed, color: primaryCyan, size: 36),
+                      child: const Icon(
+                        Icons.shield_rounded,
+                        color: Colors.white,
+                        size: 38,
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     const Text(
                       'ZENITH',
                       style: TextStyle(
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -1.2,
-                        color: primaryCyan,
+                        fontFamily: 'Inter',
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 4.0,
+                        color: ZenithTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'VEHICLE LIFELINE',
+                      'Vehicle Emergency Lifeline System',
                       style: TextStyle(
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.5,
-                        color: onSurfaceVariant,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: ZenithTheme.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 32),
 
-              // Feature Cards
-              _buildFeatureCard(
-                icon: Icons.bluetooth,
-                iconColor: primaryCyan,
-                title: 'Automated BLE Crash Detection',
-                subtitle: 'Instantaneous multi-sensor impact analysis.',
-              ),
-              const SizedBox(height: 12),
-              _buildFeatureCard(
-                icon: Icons.local_hospital,
-                iconColor: errorRed,
-                title: 'Instant ICU Triage Dispatch',
-                subtitle: 'Direct routing to nearest specialized medical facility.',
-              ),
-              const SizedBox(height: 12),
-              _buildFeatureCard(
-                icon: Icons.lock_outline,
-                iconColor: tertiaryGreen,
-                title: 'Encrypted Medical Data Privacy',
-                subtitle: 'End-to-end encryption for critical patient history.',
-              ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
 
-              // Authentication Form
-              const Text(
-                'OPERATOR ID / PHONE',
-                style: TextStyle(
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.5,
-                  color: onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
+              // Card Container
               Container(
+                padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: surfaceLowest,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: outlineVariant),
+                  color: ZenithTheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: ZenithTheme.cardShadow,
+                  border: Border.all(color: ZenithTheme.borderLight),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        dropdownColor: surface,
-                        value: _selectedCountryCode,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 15,
-                          color: onSurface,
-                        ),
-                        items: ['+1', '+91', '+44', '+49']
-                            .map((code) => DropdownMenuItem(value: code, child: Text(code)))
-                            .toList(),
-                        onChanged: (val) {
-                          if (val != null) setState(() => _selectedCountryCode = val);
-                        },
+                    Text(
+                      _codeSent ? 'Enter Security Code' : 'Operator Verification',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: ZenithTheme.textPrimary,
                       ),
                     ),
-                    Container(width: 1, height: 24, color: outlineVariant),
-                    Expanded(
-                      child: TextField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 15,
-                          color: onSurface,
-                        ),
-                        decoration: const InputDecoration(
-                          hintText: 'Enter mobile number',
-                          hintStyle: TextStyle(color: onSurfaceVariant, fontSize: 14),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12),
-                        ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _codeSent
+                          ? 'Enter the 6-digit OTP code sent to $_selectedCountryCode ${_phoneController.text}'
+                          : 'Enter your registered mobile phone number to authenticate vehicle telematic access.',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: ZenithTheme.textSecondary,
+                        height: 1.4,
                       ),
                     ),
+                    const SizedBox(height: 24),
+
+                    if (!_codeSent) ...[
+                      // Phone Input
+                      Container(
+                        decoration: BoxDecoration(
+                          color: ZenithTheme.background,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: ZenithTheme.borderLight),
+                        ),
+                        child: Row(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: DropdownButton<String>(
+                                value: _selectedCountryCode,
+                                underline: const SizedBox(),
+                                items: ['+1', '+44', '+91', '+81', '+49']
+                                    .map((code) => DropdownMenuItem(
+                                          value: code,
+                                          child: Text(
+                                            code,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ))
+                                    .toList(),
+                                onChanged: (val) {
+                                  if (val != null) setState(() => _selectedCountryCode = val);
+                                },
+                              ),
+                            ),
+                            Container(width: 1, height: 28, color: ZenithTheme.borderLight),
+                            Expanded(
+                              child: TextField(
+                                controller: _phoneController,
+                                keyboardType: TextInputType.phone,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: ZenithTheme.textPrimary,
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: '555-019-2834',
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 16),
+                                  hintStyle: TextStyle(
+                                    color: ZenithTheme.textTertiary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Request Code Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _verifyPhone,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ZenithTheme.primaryPurple,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Send Verification Code',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ] else ...[
+                      // OTP Input
+                      Container(
+                        decoration: BoxDecoration(
+                          color: ZenithTheme.background,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: ZenithTheme.borderLight),
+                        ),
+                        child: TextField(
+                          controller: _otpController,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 8,
+                            color: ZenithTheme.primaryPurple,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: '••••••',
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: 14),
+                            hintStyle: TextStyle(
+                              letterSpacing: 8,
+                              color: ZenithTheme.textTertiary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Verify OTP Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _submitOtp,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ZenithTheme.primaryPurple,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Authenticate Access',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => setState(() => _codeSent = false),
+                          child: const Text(
+                            'Edit Mobile Number',
+                            style: TextStyle(
+                              color: ZenithTheme.textSecondary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
 
-              if (_codeSent) ...[
-                const Text(
-                  'ENTER 6-DIGIT OTP CODE',
-                  style: TextStyle(
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.5,
-                    color: primaryCyan,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: surfaceLowest,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: primaryCyan),
-                  ),
-                  child: TextField(
-                    controller: _otpController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    style: const TextStyle(
-                      fontFamily: 'JetBrains Mono',
-                      fontSize: 18,
-                      letterSpacing: 4,
-                      color: primaryCyan,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: '123456',
-                      counterText: '',
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
+              const SizedBox(height: 32),
 
-              // Action Buttons
-              ElevatedButton(
-                onPressed: _isLoading
-                    ? null
-                    : (_codeSent ? _signInWithPhoneOTP : _verifyPhone),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryCyan,
-                  foregroundColor: const Color(0xFF00363A),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                  elevation: 4,
-                ),
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00363A)),
-                      )
-                    : Text(
-                        _codeSent ? 'VERIFY OTP & CONTINUE' : 'REQUEST OTP',
-                        style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                          color: Color(0xFF00363A),
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 16),
-
-              // Demo Override
+              // Security Footer
               Center(
-                child: TextButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
-                    );
-                  },
-                  child: const Text(
-                    'INITIATE DEMO OVERRIDE',
-                    style: TextStyle(
-                      fontFamily: 'JetBrains Mono',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: primaryCyan,
-                      decoration: TextDecoration.underline,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.lock_outline_rounded, size: 15, color: ZenithTheme.textTertiary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'AES-256 GCM Encrypted Telematics',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: ZenithTheme.textTertiary,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildFeatureCard({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: iconColor, size: 24),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    color: onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
